@@ -9,7 +9,7 @@ public class DemostracionFase1 {
         estacion.configurar(new ConfiguracionFacturacion(null, "CFG-001", "A",
                 1, "Gracias por su visita"));
         estacion.registrarSurtidor(new Surtidor(null, "SUR-001", 1, "GASOLINA 95",
-                EstadoSurtidor.OPERATIVO));
+                Surtidor.EstadoSurtidor.OPERATIVO));
         estacion.validarParaAlta();
 
         Empleado empleado = new Empleado(null, "EMP-001", "12345678A", "Ana López",
@@ -40,9 +40,9 @@ public class DemostracionFase1 {
         venta.agregarLinea(lineaGranel);
 
         new PagoTienda(null, venta, new BigDecimal("5.00"), LocalDateTime.now(),
-                MedioPago.EFECTIVO);
+                Pago.MedioPago.EFECTIVO);
         new PagoTienda(null, venta, new BigDecimal("2.50"), LocalDateTime.now(),
-                MedioPago.TARJETA);
+                Pago.MedioPago.TARJETA);
         venta.confirmarPagada();
 
         System.out.println("Importe de 2 unidades envasadas: "

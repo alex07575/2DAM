@@ -62,4 +62,9 @@ public abstract class Producto {
     public List<AcuerdoSuministro> getAcuerdos() {
         return Collections.unmodifiableList(acuerdos);
     }
+
+    public enum ModalidadProducto {
+        ENVASADO,
+        GRANEL
+    }
 }

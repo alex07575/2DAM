@@ -15,4 +15,11 @@ public class Funcion {
     public Integer getId() { return id; }
     public TipoFuncion getTipo() { return tipo; }
     public String getNombre() { return nombre; }
+
+    public enum TipoFuncion {
+        CAJERO,
+        EXPENDEDOR,
+        RESPONSABLE_TIENDA,
+        JEFE_ESTACION
+    }
 }

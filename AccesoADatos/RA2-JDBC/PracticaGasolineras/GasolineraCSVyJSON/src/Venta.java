@@ -82,4 +82,10 @@ public class Venta {
     public List<LineaVenta> getLineas() { return Collections.unmodifiableList(lineas); }
     public List<PagoTienda> getPagos() { return Collections.unmodifiableList(pagos); }
     public EstadoVenta getEstado() { return estado; }
+
+    public enum EstadoVenta {
+        ABIERTA,
+        PAGADA,
+        ANULADA
+    }
 }

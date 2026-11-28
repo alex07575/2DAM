@@ -40,4 +40,11 @@ public class Incidencia {
     public LocalDateTime getFechaApertura() { return fechaApertura; }
     public EstadoIncidencia getEstado() { return estado; }
     public Empleado getResponsable() { return responsable; }
+
+    public enum EstadoIncidencia {
+        ABIERTA,
+        EN_CURSO,
+        RESUELTA,
+        CERRADA
+    }
 }

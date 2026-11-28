@@ -53,12 +53,12 @@ public class AsignacionFuncion {
         fin = fecha;
     }
 
-    private boolean detalleCompatible(TipoFuncion tipo, DetalleFuncion detalle) {
-        return (tipo == TipoFuncion.CAJERO && detalle instanceof DetalleCajero)
-                || (tipo == TipoFuncion.EXPENDEDOR && detalle instanceof DetalleExpendedor)
-                || (tipo == TipoFuncion.RESPONSABLE_TIENDA
+    private boolean detalleCompatible(Funcion.TipoFuncion tipo, DetalleFuncion detalle) {
+        return (tipo == Funcion.TipoFuncion.CAJERO && detalle instanceof DetalleCajero)
+                || (tipo == Funcion.TipoFuncion.EXPENDEDOR && detalle instanceof DetalleExpendedor)
+                || (tipo == Funcion.TipoFuncion.RESPONSABLE_TIENDA
                 && detalle instanceof DetalleResponsableTienda)
-                || (tipo == TipoFuncion.JEFE_ESTACION && detalle instanceof DetalleJefeEstacion);
+                || (tipo == Funcion.TipoFuncion.JEFE_ESTACION && detalle instanceof DetalleJefeEstacion);
     }
 
     public Integer getId() { return id; }

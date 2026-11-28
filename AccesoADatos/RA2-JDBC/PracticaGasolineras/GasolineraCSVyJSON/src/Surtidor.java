@@ -45,4 +45,10 @@ public class Surtidor {
     public String getCombustible() { return combustible; }
     public EstadoSurtidor getEstado() { return estado; }
     public Estacion getEstacion() { return estacion; }
+
+    public enum EstadoSurtidor {
+        OPERATIVO,
+        AVERIADO,
+        FUERA_SERVICIO
+    }
 }

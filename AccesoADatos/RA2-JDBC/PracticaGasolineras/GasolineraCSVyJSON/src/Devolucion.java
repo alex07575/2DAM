@@ -1,5 +1,4 @@
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
 public class Devolucion {
@@ -18,7 +17,7 @@ public class Devolucion {
         if (linea == null || fechaHora == null || empleado == null) {
             throw new IllegalArgumentException("Línea, fecha y empleado son obligatorios.");
         }
-        if (linea.getVenta() == null || linea.getVenta().getEstado() != EstadoVenta.PAGADA) {
+        if (linea.getVenta() == null || linea.getVenta().getEstado() != Venta.EstadoVenta.PAGADA) {
             throw new IllegalArgumentException("Solo se puede devolver una línea de una venta pagada.");
         }
         linea.getProducto().validarCantidad(cantidad);

@@ -6,10 +6,10 @@ public class PagoTienda {
     private final Venta venta;
     private final BigDecimal importe;
     private final LocalDateTime fechaHora;
-    private final MedioPago medioPago;
+    private final Pago.MedioPago medioPago;
 
     public PagoTienda(Integer id, Venta venta, BigDecimal importe, LocalDateTime fechaHora,
-                      MedioPago medioPago) {
+                      Pago.MedioPago medioPago) {
         this.id = Validacion.idOpcional(id);
         if (venta == null || fechaHora == null || medioPago == null) {
             throw new IllegalArgumentException("Venta, fecha y medio de pago son obligatorios.");
@@ -25,5 +25,5 @@ public class PagoTienda {
     public Venta getVenta() { return venta; }
     public BigDecimal getImporte() { return importe; }
     public LocalDateTime getFechaHora() { return fechaHora; }
-    public MedioPago getMedioPago() { return medioPago; }
+    public Pago.MedioPago getMedioPago() { return medioPago; }
 }

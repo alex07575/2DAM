@@ -86,4 +86,11 @@ public class Pago implements Comparable<Pago> {
        }
        return resultado;
     }
+
+    public enum MedioPago {
+        EFECTIVO,
+        TARJETA,
+        TRANSFERENCIA,
+        OTRO
+    }
 }
