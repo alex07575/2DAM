@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="TestCalculadoraFactura" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="com.alumno.pvpc.TestCalculadoraFactura" />
+    <option name="PROGRAM_PARAMETERS" value="" />
+    <option name="VM_PARAMETERS" value="" />
+    <module name="CalculadoraPVPC" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
