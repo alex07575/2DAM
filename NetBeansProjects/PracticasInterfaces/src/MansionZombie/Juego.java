@@ -1,184 +1,117 @@
 package MansionZombie;
 
+import MansionZombie.DDiseño.ResultadoBusqueda;
+import MansionZombie.DDiseño.Dificultad;
+
 public class Juego {
-    int puntosVidaMaximos = 20;
-    int busqRes = 3;
-    int habitacion = 1;
-    int zombiesHabitacion = 1;
-    boolean salida = false;
-    int puntosVida ;
-    int puntosAtaque = 4;
-    boolean botiquin = false;
-    int cantidadArmas = 0;
-    int cantidadProtecciones = 0;
-    protected int maxHabit;
 
-    public void elegirDif(int dificultad) {
+    private static final int INTENTOS_POR_HABITACION = 3;
 
-        if (dificultad == 1) {
-            maxHabit = 5;
-        } else if (dificultad == 2) {
-            maxHabit = 10;
+    private final Dificultad dificultad;
+    private final Superviviente superviviente = new Superviviente();
+    private int habitacion = 1;
+    private int intentos = INTENTOS_POR_HABITACION;
+    private int zombies = 1;
+
+    public Juego(Dificultad dificultad) {
+        this.dificultad = dificultad;
+    }
+
+    public boolean puedeLuchar() {
+        return zombies > 0;
+    }
+
+    public boolean puedeBuscar() {
+        return zombies == 0 && intentos > 0;
+    }
+
+    public boolean puedeAvanzar() {
+        return zombies == 0;
+    }
+
+    public boolean puedeCurarse() {
+        return zombies == 0 && superviviente.tieneBotiquin();
+    }
+
+    public String rondaCombate(Zombie zombie) {
+        int ataque = superviviente.atacar();
+        zombie.recibirDanio(ataque);
+        String texto = "> El superviviente ataca con valor " + ataque + ".\n";
+
+        if (zombie.estaMuerto()) {
+            zombies--;
         } else {
-            System.out.println("No válido. ");
-            return;
+            int golpe = zombie.tirarDado();
+            superviviente.recibirDanio(golpe);
+            texto += "> El zombie ataca con valor " + golpe + ".\n";
         }
+        return texto;
     }
 
-    public int getMaxHabit() {
-        return maxHabit;
-    }
+    public ResultadoBusqueda buscar() {
+        intentos--;
+        int dado = tirarDado100();
 
-    public int getBusqRes() {
-        return busqRes;
-    }
-
-    public boolean isBotiquin() {
-        return botiquin;
-    }
-
-    public int getCantidadArmas() {
-        return cantidadArmas;
-    }
-
-    public int getCantidadProtecciones() {
-        return cantidadProtecciones;
-    }
-
-    
-    
-    public void combate() {
-        Juego j = new Juego();
-        Superviviente v = new Superviviente();
-        Zombie z = new Zombie(habitacion);
-        System.out.println("!COMBATE!");
-        boolean zVivo = true;
-        while (v.getPuntosVida() > 0 && zVivo) {
-            //Ataca el superv
-            int ataqueS = (int) (Math.random() * v.getPuntosAtaque() + 1);
-
-            //Si encuentra arma le sube el ataque
-            ataqueS += j.getCantidadArmas();
-
-            //El z pilla
-            z.setPuntosVida(z.getPuntosVida() - ataqueS);
-            System.out.println("El vivo hace " + ataqueS + " puntos de daño.");
-
-            //Para reducir el número de zombies
-            if (z.getPuntosVida() <= 0) {
-                zombiesHabitacion--;
-                System.out.println("Uno menos.");
-                zVivo = false;
-            } else {
-                //EL zombie ataca
-                int ataqueZ = (int) (Math.random() * z.getPuntosAtaque()) + 1;
-                int dañoRec = ataqueZ - j.getCantidadProtecciones();
-                if (dañoRec < 0) {
-                    dañoRec = 0;
-                }
-                //Daño del z
-                System.out.println("El zombie hace " + dañoRec + " puntos de daño.");
-                v.setPuntosVida(v.getPuntosVida() - dañoRec);
-                System.out.println("Me han quitado " + dañoRec + " puntos de vida. ");
-
-            }
-
-            // Comprobamos si ha muerto el superviviente
-            if (v.getPuntosVida() <= 0) {
-                System.out.println("!El superviviente ha muerto!");
-            }
-
-            //Vemos si la palma definitivo el z
-            if (z.getPuntosVida() <= 0) {
-                System.out.println("Murió del todo");
-            }
-        }
-        //Comprobar si puedo pasar de habitación
-        if (zombiesHabitacion == 0) {
-            System.out.println("!Ya no hay zombies, siguiente!");
-        }
-    }
-
-    public void buscar() {
-        if (zombiesHabitacion > 0) {
-            System.out.println("!Todavía hay zombies!");
-            return;
-        }
-        if (busqRes <= 0) {
-            System.out.println("No quedan búsquedas.");
-            return;
-        }
-        busqRes--;
-        int dado = (int) (Math.random() * 100) + 1;
         if (dado <= 75) {
-
-            System.out.println("!Has hecho ruido!");
-
-            int ruido = (int) (Math.random() * 100) + 1;
-
-            if (ruido <= 40) {
-                System.out.println("No pasa nada.");
-            } else if (ruido <= 80) {
-                zombiesHabitacion++;
-                System.out.println("!Ha aparecido un zombie!");
-            } else {
-                zombiesHabitacion += 2;
-                System.out.println("!Han aparecido dos zombies!");
-            }
-        } else if (dado <= 90) {
-            if (!botiquin) {
-                botiquin = true;
-                System.out.println("Tienes un botiquín. ");
-            } else {
-                System.out.println("Ya tienes un botiquín. ");
-            }
-        } else if (dado <= 95) {
-            cantidadProtecciones++;
-            System.out.println("Has encontrado algo para protegerte. ");
-        } else {
-            cantidadArmas++;
-            System.out.println("Has encontrado un arma. ");
+            return hacerRuido();
         }
-        System.out.println("Búsquedas restantes: " + busqRes);
+        if (dado <= 90) {
+            return superviviente.cogerBotiquin()
+                    ? ResultadoBusqueda.BOTIQUIN
+                    : ResultadoBusqueda.BOTIQUIN_REPETIDO;
+        }
+        if (dado <= 95) {
+            superviviente.anadirProteccion();
+            return ResultadoBusqueda.PROTECCION;
+        }
+        superviviente.anadirArma();
+        return ResultadoBusqueda.ARMA;
     }
 
-    public void avanzar() {
-        if (zombiesHabitacion > 0) {
-            System.out.println("!Todavía hay zombies en la habitación!");
-            return;
+    private ResultadoBusqueda hacerRuido() {
+        int dado = tirarDado100();
+        if (dado <= 40) {
+            return ResultadoBusqueda.SIN_EFECTO;
         }
-
-        if (habitacion == maxHabit) {
-            salida = true;
-            System.out.println("!HAS SALIDO DE LA MANSIÓN!");
-        } else {
-            habitacion++;
-            zombiesHabitacion = 1;
-            busqRes = 3;
-
-            System.out.println("Avanzas a la habitación " + habitacion);
+        if (dado <= 80) {
+            zombies++;
+            return ResultadoBusqueda.UN_ZOMBIE;
         }
+        zombies += 2;
+        return ResultadoBusqueda.DOS_ZOMBIES;
     }
-    public void curarse() {
-        if (zombiesHabitacion > 0) {
-            System.out.println("¡Todavía hay zombies!");
-            return;
+
+    private int tirarDado100() {
+        return (int) (Math.random() * 100) + 1;
+    }
+
+    public boolean avanzar() {
+        if (habitacion == dificultad.getHabitaciones()) {
+            return true;
         }
+        habitacion++;
+        zombies = 1;
+        intentos = INTENTOS_POR_HABITACION;
+        return false;
+    }
 
-        if (!botiquin) {
-            System.out.println("No tienes botiquín.");
-            return;
-        }
+    public Dificultad getDificultad() {
+        return dificultad;
+    }
 
-        puntosVida += 4;
+    public Superviviente getSuperviviente() {
+        return superviviente;
+    }
 
-        if (puntosVida > puntosVidaMaximos) {
-            puntosVida = puntosVidaMaximos;
-        }
+    public int getHabitacion() {
+        return habitacion;
+    }
 
-        botiquin = false;
+    public int getIntentos() {
+        return intentos;
+    }
 
-        System.out.println("Te has curado.");
-        System.out.println("Vida actual: " + puntosVida);
+    public int getZombies() {
+        return zombies;
     }
 }
