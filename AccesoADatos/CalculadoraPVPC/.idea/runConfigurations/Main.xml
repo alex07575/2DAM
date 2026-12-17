@@ -1,8 +1,9 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Main" type="Application" factoryName="Application">
+    <envs>
+      <env name="ESIOS_TOKEN" value="6622c911579e9c48f0757924a726df250ad1f8e9cad103964ab4d789ce2d66a1" />
+    </envs>
     <option name="MAIN_CLASS_NAME" value="com.alumno.pvpc.Main" />
-    <option name="PROGRAM_PARAMETERS" value="" />
-    <option name="VM_PARAMETERS" value="" />
     <module name="CalculadoraPVPC" />
     <method v="2">
       <option name="Make" enabled="true" />

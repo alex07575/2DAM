@@ -7,16 +7,17 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.time.LocalTime;
-import java.time.YearMonth;
-import java.time.ZoneId;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
- * Obtiene el precio medio PVPC del indicador 1001 de ESIOS.
+ * Obtiene los precios PVPC por hora del indicador 1001 de ESIOS.
  *
  * No usa librerías externas: hace una petición con HttpClient y extrae
  * los valores del JSON con expresiones regulares sencillas.
@@ -25,7 +26,6 @@ import static java.nio.charset.StandardCharsets.UTF_8;
  */
 public final class ProveedorEsios {
 
-    private static final ZoneId ZONA = ZoneId.of("Europe/Madrid");
     private static final URI INDICADOR_1001 =
             URI.create("https://api.esios.ree.es/indicators/1001");
 
@@ -34,6 +34,8 @@ public final class ProveedorEsios {
             Pattern.compile("\"value\"\\s*:\\s*(-?\\d+(?:\\.\\d+)?)");
     private static final Pattern GEO =
             Pattern.compile("\"geo_id\"\\s*:\\s*(\\d+)");
+    private static final Pattern FECHA =
+            Pattern.compile("\"datetime\"\\s*:\\s*\"([^\"]+)\"");
 
     private final String token;
 
@@ -42,25 +44,16 @@ public final class ProveedorEsios {
     }
 
     /**
-     * Devuelve el precio medio en EUR/kWh para una zona (8741 = Península).
+     * Devuelve los precios en EUR/kWh entre dos fechas para una zona
+     * (8741 = Península).
      */
-    public double precioMedioKwh(YearMonth mes, int geoId)
+    public Map<OffsetDateTime, Double> preciosPorHora(
+            OffsetDateTime inicio, OffsetDateTime fin, int geoId)
             throws IOException, InterruptedException {
 
-        String inicio = mes.atDay(1)
-                .atStartOfDay(ZONA)
-                .toOffsetDateTime()
-                .toString();
-
-        String fin = mes.atEndOfMonth()
-                .atTime(LocalTime.of(23, 0))
-                .atZone(ZONA)
-                .toOffsetDateTime()
-                .toString();
-
         String url = INDICADOR_1001
-                + "?start_date=" + URLEncoder.encode(inicio, UTF_8)
-                + "&end_date=" + URLEncoder.encode(fin, UTF_8)
+                + "?start_date=" + URLEncoder.encode(inicio.toString(), UTF_8)
+                + "&end_date=" + URLEncoder.encode(fin.toString(), UTF_8)
                 + "&geo_ids=" + geoId;
 
         HttpRequest peticion = HttpRequest.newBuilder(URI.create(url))
@@ -83,12 +76,11 @@ public final class ProveedorEsios {
                     + ". Revisa el token y la fecha.");
         }
 
-        return media(respuesta.body(), geoId);
+        return porHora(respuesta.body(), geoId);
     }
 
-    private double media(String json, int geoId) throws IOException {
-        double suma = 0;
-        int cantidad = 0;
+    private Map<OffsetDateTime, Double> porHora(String json, int geoId) throws IOException {
+        Map<OffsetDateTime, Double> precios = new HashMap<>();
 
         Matcher objetos = OBJETO.matcher(json);
         while (objetos.find()) {
@@ -96,18 +88,22 @@ public final class ProveedorEsios {
 
             Matcher geo = GEO.matcher(objeto);
             Matcher valor = VALOR.matcher(objeto);
+            Matcher fecha = FECHA.matcher(objeto);
 
-            if (geo.find() && valor.find()
+            if (geo.find() && valor.find() && fecha.find()
                     && Integer.parseInt(geo.group(1)) == geoId) {
-                suma += Double.parseDouble(valor.group(1)) / 1000.0;
-                cantidad++;
+
+                OffsetDateTime hora = OffsetDateTime.parse(fecha.group(1))
+                        .withOffsetSameInstant(ZoneOffset.UTC);
+                double precioKwh = Double.parseDouble(valor.group(1)) / 1000.0;
+                precios.put(hora, precioKwh);
             }
         }
 
-        if (cantidad == 0) {
+        if (precios.isEmpty()) {
             throw new IOException("No hay precios ESIOS para geo_id " + geoId);
         }
 
-        return suma / cantidad;
+        return precios;
     }
 }

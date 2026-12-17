@@ -1,9 +1,15 @@
 package com.alumno.pvpc;
 
+import com.alumno.pvpc.model.ConsumoHora;
 import com.alumno.pvpc.model.DatosEntrada;
 import com.alumno.pvpc.model.Factura;
 import com.alumno.pvpc.service.CalculadoraFactura;
 import com.alumno.pvpc.util.Formatos;
+
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Prueba sencilla sin JUnit: se ejecuta como cualquier clase con main.
@@ -11,9 +17,14 @@ import com.alumno.pvpc.util.Formatos;
 public class TestCalculadoraFactura {
 
     public static void main(String[] args) {
+        OffsetDateTime hora = OffsetDateTime.parse("2026-01-01T00:00:00+01:00");
+        List<ConsumoHora> consumos = List.of(new ConsumoHora(hora, 250));
+        Map<OffsetDateTime, Double> precios = Map.of(
+                hora.withOffsetSameInstant(ZoneOffset.UTC), 0.20);
+
         DatosEntrada datos = new DatosEntrada(
-                250,
-                0.20,
+                consumos,
+                precios,
                 30,
                 3.45,
                 3.45,
@@ -26,6 +37,7 @@ public class TestCalculadoraFactura {
 
         Factura factura = new CalculadoraFactura().calcular(datos);
 
+        igual("Consumo total", factura.kwhTotal(), 250.00);
         igual("Energía", factura.energia(), 50.00);
         igual("Potencia", factura.potencia(), 16.55);
         igual("Impuesto eléctrico", factura.impuestoElectrico(), 3.40);

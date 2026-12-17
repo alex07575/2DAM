@@ -1,12 +1,19 @@
 package com.alumno.pvpc.ui;
 
+import com.alumno.pvpc.model.ConsumoHora;
 import com.alumno.pvpc.model.DatosEntrada;
 import com.alumno.pvpc.model.Factura;
+import com.alumno.pvpc.service.LectorConsumo;
 import com.alumno.pvpc.service.ProveedorEsios;
 import com.alumno.pvpc.util.Formatos;
 
 import java.io.IOException;
-import java.time.YearMonth;
+import java.nio.file.Path;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
 /**
@@ -15,14 +22,16 @@ import java.util.Scanner;
 public final class Consola {
 
     private static final String VARIABLE_TOKEN = "ESIOS_TOKEN";
+    private static final String CSV_POR_DEFECTO = "consumo-ejemplo-enero-2026.csv";
 
     private final Scanner scanner = new Scanner(System.in);
+    private final LectorConsumo lectorConsumo = new LectorConsumo();
 
     public DatosEntrada pedirDatos() {
         imprimirCabecera();
 
-        double kwh = leerDouble("KWh consumidos en el mes", 250);
-        double precioKwh = leerPrecio();
+        List<ConsumoHora> consumos = pedirConsumosCsv();
+        Map<OffsetDateTime, Double> preciosHora = pedirPreciosHora(consumos);
         int dias = leerEntero("Dias del mes", 30);
 
         System.out.println();
@@ -39,8 +48,8 @@ public final class Consola {
         double ivaPct = leerDouble("IVA (%)", 21);
 
         return new DatosEntrada(
-                kwh,
-                precioKwh,
+                consumos,
+                preciosHora,
                 dias,
                 potenciaP1,
                 potenciaP2,
@@ -53,14 +62,18 @@ public final class Consola {
     }
 
     public void mostrarFactura(Factura factura, DatosEntrada datos) {
+        double precioMedio = factura.kwhTotal() == 0
+                ? 0
+                : factura.energia() / factura.kwhTotal();
+
         System.out.println();
         System.out.println("==============================================");
         System.out.println("            DESGLOSE DE TU FACTURA");
         System.out.println("==============================================");
         System.out.printf(Formatos.ES, "Consumo .................. %8s kWh%n",
-                Formatos.kwh(datos.kwh()));
-        System.out.printf(Formatos.ES, "Precio PVPC usado ........ %8s EUR/kWh%n",
-                Formatos.precioKwh(datos.precioKwh()));
+                Formatos.kwh(factura.kwhTotal()));
+        System.out.printf(Formatos.ES, "Precio PVPC medio ........ %8s EUR/kWh%n",
+                Formatos.precioKwh(precioMedio));
         System.out.println("----------------------------------------------");
         System.out.printf(Formatos.ES, "Energia .................. %8s EUR%n",
                 Formatos.dinero(factura.energia()));
@@ -86,44 +99,93 @@ public final class Consola {
         System.out.println("Fuente del precio PVPC: ESIOS / Red Electrica, indicador 1001.");
     }
 
-    private double leerPrecio() {
-        System.out.print("Precio PVPC medio (EUR/kWh) [0,2000] o 'E' para ESIOS: ");
-        String linea = scanner.nextLine().trim();
+    private List<ConsumoHora> pedirConsumosCsv() {
+        while (true) {
+            System.out.print("Nombre o ruta del CSV de consumo [" + CSV_POR_DEFECTO + "]: ");
+            String nombre = scanner.nextLine().trim();
 
-        if (linea.equalsIgnoreCase("E")) {
-            return leerPrecioDesdeEsios();
-        }
-        if (linea.isEmpty()) {
-            return 0.20;
-        }
+            if (nombre.isEmpty()) {
+                nombre = CSV_POR_DEFECTO;
+            }
 
-        try {
-            return Double.parseDouble(linea.replace(',', '.'));
-        } catch (NumberFormatException e) {
-            System.out.println(" Introduce un numero valido o 'E'.");
-            return leerPrecio();
+            try {
+                List<ConsumoHora> consumos = lectorConsumo.leerConsumos(Path.of(nombre));
+                double total = consumos.stream()
+                        .mapToDouble(ConsumoHora::consumoKwh)
+                        .sum();
+
+                System.out.printf(Formatos.ES,
+                        "Consumo total cargado: %s kWh (%d horas, del %s al %s)%n",
+                        Formatos.kwh(total),
+                        consumos.size(),
+                        consumos.get(0).fechaHora(),
+                        consumos.get(consumos.size() - 1).fechaHora());
+                return consumos;
+            } catch (IOException e) {
+                System.out.println(" No se pudo leer '" + nombre + "': " + e.getMessage());
+            }
         }
     }
 
-    private double leerPrecioDesdeEsios() {
-        String guardado = System.getenv(VARIABLE_TOKEN);
-        String etiqueta = (guardado == null || guardado.isBlank())
-                ? "Token de ESIOS"
-                : "Token de ESIOS (ENTER para usar " + VARIABLE_TOKEN + ")";
-        String token = leerTexto(etiqueta, guardado);
+    private Map<OffsetDateTime, Double> pedirPreciosHora(List<ConsumoHora> consumos) {
+        while (true) {
+            System.out.print("Precio PVPC medio (EUR/kWh) [0,2000] o 'E' para ESIOS: ");
+            String linea = scanner.nextLine().trim();
 
-        if (token == null || token.isBlank()) {
-            System.out.println(" Introduce el token o define la variable " + VARIABLE_TOKEN + ".");
-            return leerPrecio();
+            if (linea.equalsIgnoreCase("E")) {
+                Map<OffsetDateTime, Double> precios = leerPreciosDesdeEsios(consumos);
+                if (precios != null) {
+                    return precios;
+                }
+                continue;
+            }
+
+            double precio;
+            if (linea.isEmpty()) {
+                precio = 0.20;
+            } else {
+                try {
+                    precio = Double.parseDouble(linea.replace(',', '.'));
+                } catch (NumberFormatException e) {
+                    System.out.println(" Introduce un numero valido o 'E'.");
+                    continue;
+                }
+            }
+
+            return preciosConstantes(consumos, precio);
+        }
+    }
+
+    private Map<OffsetDateTime, Double> preciosConstantes(
+            List<ConsumoHora> consumos, double precioKwh) {
+        Map<OffsetDateTime, Double> precios = new HashMap<>();
+
+        for (ConsumoHora consumo : consumos) {
+            precios.put(consumo.fechaHora().withOffsetSameInstant(ZoneOffset.UTC), precioKwh);
         }
 
-        YearMonth mes = leerMes();
+        return precios;
+    }
+
+    private Map<OffsetDateTime, Double> leerPreciosDesdeEsios(List<ConsumoHora> consumos) {
+        String token = System.getenv(VARIABLE_TOKEN);
+
+        if (token == null || token.isBlank()) {
+            System.out.println(" Define la variable de entorno " + VARIABLE_TOKEN + ".");
+            return null;
+        }
+
+        OffsetDateTime inicio = consumos.get(0).fechaHora();
+        OffsetDateTime fin = consumos.get(consumos.size() - 1).fechaHora();
 
         try {
-            double precio = new ProveedorEsios(token).precioMedioKwh(mes, 8741);
-            System.out.printf(Formatos.ES, "Precio medio ESIOS para %s: %s EUR/kWh%n",
-                    mes, Formatos.precioKwh(precio));
-            return precio;
+            Map<OffsetDateTime, Double> precios =
+                    new ProveedorEsios(token).preciosPorHora(inicio, fin, 8741);
+
+            System.out.printf(Formatos.ES,
+                    "Precios ESIOS cargados para %d horas (del %s al %s).%n",
+                    precios.size(), inicio, fin);
+            return precios;
         } catch (IOException e) {
             System.out.println(" No se pudo descargar: " + e.getMessage());
         } catch (InterruptedException e) {
@@ -131,24 +193,7 @@ public final class Consola {
             System.out.println(" Descarga interrumpida.");
         }
 
-        return leerPrecio();
-    }
-
-    private YearMonth leerMes() {
-        int anio = leerEntero("Año", YearMonth.now().getYear());
-        int mes = leerEntero("Mes", YearMonth.now().getMonthValue());
-        try {
-            return YearMonth.of(anio, mes);
-        } catch (RuntimeException e) {
-            System.out.println(" Mes no valido.");
-            return leerMes();
-        }
-    }
-
-    private String leerTexto(String mensaje, String valorDefecto) {
-        System.out.print(mensaje + ": ");
-        String linea = scanner.nextLine().trim();
-        return linea.isEmpty() ? valorDefecto : linea;
+        return null;
     }
 
     private void imprimirCabecera() {

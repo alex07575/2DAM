@@ -14,11 +14,13 @@ CalculadoraPVPC/
     │       └── com/alumno/pvpc/
     │           ├── Main.java                    // Punto de entrada
     │           ├── model/
+    │           │   ├── ConsumoHora.java         // Una hora de consumo del CSV
     │           │   ├── DatosEntrada.java        // Lo que introduce el usuario
     │           │   └── Factura.java             // Resultado calculado
     │           ├── service/
     │           │   ├── CalculadoraFactura.java  // Fórmulas de la factura
-    │           │   └── ProveedorEsios.java      // Precio real desde ESIOS 1001
+    │           │   ├── LectorConsumo.java       // Lee el CSV de consumo
+    │           │   └── ProveedorEsios.java      // Precios por hora desde ESIOS 1001
     │           ├── ui/
     │           │   └── Consola.java             // Pedir datos y mostrar resultado
     │           └── util/
@@ -45,13 +47,14 @@ No necesita Maven ni librerías externas.
 
 ## Uso
 
-Te pregunta los datos y muestra el desglose: energía, potencia, impuesto eléctrico,
-alquiler del contador, base imponible, IVA y **total a pagar**.
+Te pregunta el CSV de consumo y los datos de la factura, y muestra el desglose:
+energía, potencia, impuesto eléctrico, alquiler del contador, base imponible,
+IVA y **total a pagar**. Las fechas se toman del propio CSV, no se piden por pantalla.
 
 En el precio PVPC tienes dos opciones:
 
 - Escribir el precio medio directamente.
-- Escribir `E` para descargarlo de ESIOS. El token se lee de la variable de entorno `ESIOS_TOKEN`; si está definida, pulsa `Enter` cuando te lo pida. Después introduces el año y el mes.
+- Escribir `E` para descargar de ESIOS los precios hora a hora entre la primera y la última fecha del CSV. El token se lee automáticamente de la variable de entorno `ESIOS_TOKEN`.
 
 ### Configurar el token sin escribirlo en el código
 
