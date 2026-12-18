@@ -2,8 +2,8 @@
 
 **Proyecto:** `AccesoADatos/RA2-JDBC/GasolineraMySQLFase2`
 **Módulo:** Acceso a Datos · 2.º DAM · RA2-JDBC
-**Estado:** decisiones cerradas en conversación y registradas en el repositorio.
-**Fecha:** 15/12/2026
+**Estado:** decisiones cerradas; catálogo de historias y análisis previo documentados.
+**Fecha:** 18/12/2026
 
 > Este documento recoge **qué** se ha decidido, **por qué** y **para qué sirve**.
 > Es la fuente que alimentará los ADR, el glosario y la memoria.
@@ -21,7 +21,7 @@
 | Q4 | Driver y librerías | Jars en `lib/`, sin Maven ni Gradle |
 | Q5 | Reglas de negocio | Simples en MySQL; multipaso en servicios Java con transacción |
 | Q6 | Reconstrucción O/R | Fábricas + mapa de identidad + `equals/hashCode` por id |
-| Q7 | Historias de usuario | `docs/historias/`, un archivo por área, ~70 HU, antes de implementar |
+| Q7 | Historias de usuario | `docs/historias/`, un archivo por área, 85 HU (HU-01..HU-85), antes de implementar |
 | Q8 | Documentación | Juego completo menos modelo, diccionario y reglas (van a la memoria) |
 | Q9 | Extras (JUnit/Swing) | **Pendiente** |
 | Q10 | Funciones y detalles | `enum TipoFuncion` + subclases; añadir `codigo` |
@@ -35,7 +35,7 @@
 | Q16b | Reinicio de pruebas | `DROP`+`CREATE`+carga antes de cada clase |
 | Q17 | Credenciales | `db.properties.example` + entorno; el real ignorado |
 | Q18 | `Pago` / `PagoTienda` | Un `PagoDAO` con métodos tipados |
-| Q19 | Commits | ~12 commits; se proponen cuando la parte esté terminada |
+| Q19 | Commits | 6 commits (reparto A); se proponen cuando la parte esté terminada |
 | Q20 | Auditoría IA | `AUDITORIA_IA_FASE2.md` nuevo; ODT de Fase 1 intacto |
 | Q21 | (= Q9) | — |
 | Q22 | Skill de análisis | `grilling` como equivalente de `grill-with-docs` |
@@ -168,7 +168,7 @@ Reglas multipaso: estación con una ficha y al menos un surtidor, no borrar el �
 
 `estaciones.md`, `personal.md`, `clientes.md`, `catalogo.md`, `campanas.md`, `ventas.md`, `devoluciones.md`, `incidencias.md`, `informes.md`, `demos-jdbc.md`, `legado.md`.
 
-Cada historia: `HU-xx`, apartado de Fase 1, objetivo, condiciones, criterios de aceptación, situaciones a rechazar, opción de menú y clases/métodos previstos. Total ~70.
+Cada historia: `HU-xx`, apartado de Fase 1, objetivo, condiciones, criterios de aceptación, situaciones a rechazar, opción de menú y clases/métodos previstos. Total 85 HU (`HU-01`..`HU-85`), distribuidas en las 11 áreas del menú; `docs/historias/README.md` actúa de índice y plantilla común.
 
 **Por qué.** El PDF exige registrar en Git las historias **antes** de implementar, con alcance comparable al inventario de Copilot (69). Es el entregable con más peso y el que demuestra que el análisis se hizo.
 
@@ -183,7 +183,7 @@ Cada historia: `HU-xx`, apartado de Fase 1, objetivo, condiciones, criterios de 
 **Decisión.** Se crean o actualizan:
 
 - `GLOSSARY.md`
-- `docs/adr/` (3 ADR: paquetes, MySQL vs Java, legado)
+- `docs/adr/` (4 ADR: paquetes, MySQL vs Java, legado y punto de extensión de funciones)
 - `MEJORAS_FASE1.md`
 - `MEMORIA.md` (o `.html`)
 - `docs/casos-uso/` (5 casos)
@@ -206,9 +206,9 @@ Cada historia: `HU-xx`, apartado de Fase 1, objetivo, condiciones, criterios de 
 
 **Por qué.** El tipo cerrado da validación fuerte por función y evita detalles incoherentes. La tabla `funcion` es abierta (tiene `codigo`), pero abrir el modelo Java a códigos arbitrarios obligaría a detalles genéricos clave-valor y perdería el tipado.
 
-**A qué ayuda.** A reconstruir correctamente asignaciones como la 9 (EMP-006, CAJERO sin `detalle_cajero`), que hoy es irrecuperable.
+**A qué ayuda.** A reconstruir correctamente asignaciones como la 9 (EMP-006, `CAJERO`): la fila de `detalle_cajero` ya existe en `03_datos.sql`, pero `Funcion` necesita `codigo` para mapear el código de la tabla al enum y no confundir el tipo.
 
-**Consecuencia.** Un ADR documenta el punto de extensión: añadir una función nueva exige tocar código, enum y detalle, no solo insertar una fila.
+**Consecuencia.** El cuarto ADR documenta el punto de extensión: añadir una función nueva exige tocar código, enum y detalle, no solo insertar una fila.
 
 ---
 
@@ -259,7 +259,7 @@ Cada historia: `HU-xx`, apartado de Fase 1, objetivo, condiciones, criterios de 
 
 Cada opción corresponde a una historia `HU-xx`.
 
-**Por qué.** El PDF exige reproducir **cualquier** escenario de Fase 1 desde el menú, sin SQL a mano. Un menú plano de 70 opciones es ilegible; submenús solo en algunas áreas crean dos estilos de navegación.
+**Por qué.** El PDF exige reproducir **cualquier** escenario de Fase 1 desde el menú, sin SQL a mano. Un menú plano de 85 opciones es ilegible; submenús solo en algunas áreas crean dos estilos de navegación.
 
 **A qué ayuda.** A que la demo sea fluida y a que el evaluador localice cada escenario.
 
@@ -338,13 +338,20 @@ El mapeador lee `tipo` y decide la clase.
 
 ### Q19 — Commits
 
-**Decisión.** Granularidad de ~12 commits. Yo propongo mensaje y contenido **cuando la parte esté terminada**; el usuario ejecuta Git.
+**Decisión.** 6 commits (reparto A, confirmado en la Ronda 2). El usuario ejecuta Git; yo propongo mensaje y contenido **cuando la parte esté terminada**.
+
+1. **Base documental y decisiones.** `docs/DECISIONES_DISENO_FASE2.md` (Q1–Q22 y Ronda 1), `STYLE.md` actualizado y `AccesoADatos/CONTEXT.md` corregido. Hecho.
+2. **Historias y análisis previo.** 19 archivos nuevos (12 de `docs/historias/` con HU-01..HU-85, 4 ADR, `GLOSSARY.md`, `MEJORAS_FASE1.md`, `AUDITORIA_IA_FASE2.md`) y actualización de este documento con la Ronda 2. Solo documentación.
+3. **Refactor y base de datos.** Paquetes de capas, reconstrucción del dominio (Q6), scripts SQL de Fase 2 corregidos y ampliados, `lib/` y configuración base.
+4. **Configuración, conexión y DAOs JDBC.** `ConfiguracionBD`, `ConexionBD`, `LectorScriptSQL`, `UtilidadBDPruebas` y los DAOs concretos en `dao.jdbc` con sus mapeadores.
+5. **Servicios, menú y legado.** Servicios transaccionales, menú de 11 áreas con todos los escenarios, modo legado CSV/JSON y correcciones funcionales.
+6. **Pruebas, demos, memoria y cierre.** Pruebas de integración JUnit (según decisión Q9/Q21), demos JDBC, `MEMORIA.md`, 5 casos de uso y cierre de documentación/auditoría.
 
 **Por qué.** Commits pequeños y compilables facilitan revisar, volver atrás y explicar la evolución. El usuario quiere controlar el ritmo y no recibir propuestas de commit de trabajo que aún no existe.
 
 **A qué ayuda.** A que el historial de Git sea la prueba del proceso de trabajo, que es parte de la evaluación.
 
-**Consecuencia.** No habrá commits "de golpe" al final; se proponen por hitos.
+**Consecuencia.** No habrá commits "de golpe" al final; se pausa en cada hito y el alumno revisa y confirma. Q14 y Q9/Q21 siguen pendientes y solo bloquean las partes que dependen de ellas (HU-83 y el alcance de pruebas/demos).
 
 ---
 
@@ -411,7 +418,7 @@ Recomendación: `sp_reservar_numero_ticket`.
 
 ### Riesgos identificados
 
-1. **Volumen.** ~70 historias, 16 DAOs, 10 servicios, menú de 11 áreas. El orden de commits importa más que la velocidad.
+1. **Volumen.** 85 historias, 16 DAOs, 10 servicios, menú de 11 áreas. El orden de commits importa más que la velocidad.
 2. **Reconstrucción.** Es el punto donde más fácil se corrompen datos; conviene resolverla (Q6) antes de escribir DAOs de venta.
 3. **Duplicación de reglas.** Cada vez que se añada un `CHECK`, comprobar que el servicio no repite la misma validación.
 4. **Legado.** Mover CSV/JSON a `legado` no debe cambiar su comportamiento; si se toca, se prueba con los ficheros existentes.
@@ -479,3 +486,26 @@ Contenido: `docs/DECISIONES_DISENO_FASE2.md` (este documento),
 `STYLE.md` actualizado (estructura de capas) y `AccesoADatos/CONTEXT.md`
 corregido (quitar referencias a documentos inexistentes y añadir Fase 2).
 Solo documentación; sin código. El commit lo ejecuta el usuario.
+
+---
+
+## 7. Ronda 2 de grilling (reglas ambiguas y cierre del catálogo)
+
+Segunda ronda sobre las reglas y datos de Fase 1 que podían dar lugar a interpretaciones distintas. Las decisiones se aplican en las HUs, en `MEJORAS_FASE1.md` y en los commits 3 a 6; no modifican código ni SQL en el commit 2.
+
+| # | Pregunta | Decisión |
+|---|---|---|
+| R2-1 | Estado `ANULADA` sin regla en el enunciado | **Eliminar** `ANULADA` de `Venta.EstadoVenta` y de `chk_venta_estado`. Los únicos estados son `ABIERTA` y `PAGADA`. |
+| R2-2 | Redondeo de devoluciones parciales | Mantener redondeo monetario a **2 decimales `HALF_UP`** y **tope al importe pendiente** de la línea, para que varias devoluciones no reintegren más del importe original. |
+| R2-3 | Política de bajas | Solo **`DELETE` físico** y únicamente sin dependencias. Los productos se **retiran** (no se borran) y las funciones se **finalizan** (no se borran). No se añaden columnas de baja lógica. |
+| R2-4 | Correcciones y volumen de datos de ejemplo | Corregir importes de devolución: `id_linea 5` de `1.20` a `1.50` y `id_linea 6` de `0.12` a `1.00`. Añadir `EMP-007` sin funciones. Ampliar estaciones, proveedores, campañas y ventas a **al menos 5** registros cada una. |
+| R2-5 | Detalles de función | Son **datos descriptivos** validados y visibles (límite, acreditación/caducidad, presupuesto, nivel); el enunciado no define rechazos operativos por sus valores y no se inventan reglas de rechazo. |
+| R2-6 | Fecha de inscripción en campaña | No se restringe al periodo de la campaña; solo debe ser una fecha válida **no nula**. |
+| R2-7 | Inmutabilidad de la modalidad de producto | Se garantiza en Java con las subclases `ProductoEnvasado`/`ProductoGranel` y un DAO que no actualiza `modalidad`, más la **FK compuesta `(id_producto, modalidad)`** en `linea_venta`. **No** se crea un trigger nuevo. |
+| R2-8 | Referencia de ticket | Formato automático `serie-número` (por ejemplo `A-1001`); alinear los tickets de ejemplo y `siguiente_numero`. El mecanismo atómico de reserva queda pendiente de Q14 (recomendación: `sp_reservar_numero_ticket`). |
+
+### Commit 2 acordado (pausa)
+
+Contenido previsto: 19 archivos nuevos (12 de `docs/historias/`, 4 ADR, `GLOSSARY.md`, `MEJORAS_FASE1.md` y `AUDITORIA_IA_FASE2.md`) y la actualización de `docs/DECISIONES_DISENO_FASE2.md` con esta ronda y el plan de 6 commits. Solo documentación; sin cambios en Java, SQL, `README.md`, `CONTEXT.md`, `STYLE.md` ni `AGENTS.md`. El commit lo ejecuta el usuario con el mensaje propuesto:
+
+`docs: historias de usuario, ADRs, glosario y análisis de Fase 1`
